@@ -1,0 +1,404 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Smart Calculator</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      background: #000;
+      font-family: 'Segoe UI', sans-serif;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+    }
+
+    .calculator {
+      background: #111;
+      color: white;
+      border-radius: 20px;
+      overflow: hidden;
+      width: 100%;
+      max-width: 420px;
+      box-shadow: 0 0 20px rgba(0,0,0,0.6);
+    }
+
+    .menu-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 12px 20px;
+      background: #1c1c1c;
+      font-size: 1.5em;
+    }
+
+    .display {
+      padding: 20px;
+      background: black;
+      color: white;
+      text-align: right;
+      font-size: 2.5em;
+      min-height: 60px;
+      word-wrap: break-word;
+    }
+
+    .button-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+      padding: 15px;
+    }
+
+    button, label.toggle-btn {
+      background: #222;
+      border: none;
+      border-radius: 50px;
+      color: white;
+      font-size: 1.2em;
+      padding: 18px 0;
+      cursor: pointer;
+      transition: background 0.2s, transform 0.2s;
+      text-align: center;
+    }
+
+    button:hover, label.toggle-btn:hover {
+      background: #333;
+      transform: scale(1.03);
+    }
+
+    .orange {
+      background: orange;
+      color: white;
+    }
+
+    .wide {
+      grid-column: span 2;
+    }
+
+    .hidden {
+      display: none;
+    }
+
+    .section {
+      padding: 0 15px;
+    }
+
+    .toggle-container {
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 15px 0;
+    }
+
+    .toggle-btn {
+      flex: 1;
+      background: #333;
+      border-radius: 25px;
+      padding: 12px 10px;
+      font-size: 0.9em;
+      text-align: center;
+      white-space: nowrap;
+      transition: all 0.3s ease;
+    }
+
+    .small-btn {
+      font-size: 0.65em;
+      letter-spacing: 0.5px;
+    }
+
+    input[type="checkbox"] {
+      display: none;
+    }
+
+    #sci-toggle:checked ~ .calculator .scientific-section {
+      display: block;
+    }
+
+    #inv-toggle:not(:checked) ~ .calculator .inverse-buttons {
+      display: none;
+    }
+
+    #inv-toggle:checked ~ .calculator .normal-buttons {
+      display: none;
+    }
+
+    .scientific-section {
+      display: none;
+    }
+
+    .scientific-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+      margin-top: 10px;
+    }
+
+    @media (max-width: 480px) {
+      .display {
+        font-size: 2em;
+      }
+
+      button, label.toggle-btn {
+        font-size: 1em;
+        padding: 14px 0;
+      }
+
+      .toggle-container {
+        flex-direction: column;
+        align-items: stretch;
+      }
+    }
+  </style>
+</head>
+<body>
+
+<!-- Toggle checkboxes -->
+<input type="checkbox" id="sci-toggle">
+<input type="checkbox" id="inv-toggle">
+
+<div class="calculator">
+  <div class="menu-bar">
+    <div>☰</div>
+    <div>Calculator</div>
+  </div>
+
+  <div class="display">0</div>
+
+  <div class="button-grid">
+    <button>C</button>
+    <button>%</button>
+    <button>←</button>
+    <button>÷</button>
+    <button>7</button>
+    <button>8</button>
+    <button>9</button>
+    <button>×</button>
+    <button>4</button>
+    <button>5</button>
+    <button>6</button>
+    <button>−</button>
+    <button>1</button>
+    <button>2</button>
+    <button>3</button>
+    <button>+</button>
+    <button>00</button>
+    <button>0</button>
+    <button>.</button>
+    <button class="orange">=</button>
+  </div>
+
+  <div class="toggle-container">
+    <label for="sci-toggle" class="toggle-btn small-btn">Scientific Mode</label>
+    <label for="inv-toggle" class="toggle-btn">INV</label>
+    <button id="angle-mode" class="toggle-btn">RAD</button>
+  </div>
+
+  <div class="scientific-section section">
+    <div class="scientific-grid normal-buttons">
+      <button>sin</button>
+      <button>cos</button>
+      <button>tan</button>
+      <button>log</button>
+      <button>ln</button>
+      <button>(</button>
+      <button>)</button>
+      <button>π</button>
+      <button>√</button>
+      <button>e</button>
+      <button>^</button>
+      <button>⁄</button>
+    </div>
+
+    <div class="scientific-grid inverse-buttons">
+      <button>nPr</button>
+      <button>nCr</button>
+      <button>10^</button>
+      <button>e^</button>
+      <button>x²</button>
+      <button>x⁻¹</button>
+      <button>∛</button>
+      <button>x³</button>
+      <button>|x|</button>
+      <button>n!</button>
+      <button>EXP</button>
+      <button>Ans</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  const display = document.querySelector('.display');
+  const angleModeBtn = document.getElementById('angle-mode');
+  let expression = '';
+  let angleMode = 'RAD'; // 'RAD' or 'DEG'
+  let lastResult = null;
+  let lastWasTrig = false;
+  let lastAnswer = 0; // Store last answer for Ans button
+
+  // Toggle angle mode - NO automatic conversion
+  angleModeBtn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    angleMode = angleMode === 'RAD' ? 'DEG' : 'RAD';
+    angleModeBtn.innerText = angleMode;
+  });
+
+  const sciMap = {
+    'π': 'Math.PI',
+    'e': 'Math.E',
+    '√': 'Math.sqrt',
+    '∛': 'Math.cbrt',
+    'sin': 'Math.sin',
+    'cos': 'Math.cos',
+    'tan': 'Math.tan',
+    'log': 'Math.log10',
+    'ln': 'Math.log',
+    '10^': '(10**',
+    'e^': '(Math.E**',
+    'x²': '**2',
+    'x³': '**3',
+    '^': '**',
+    'x⁻¹': '(1/',
+    '⁄': '/',
+    '|x|': 'Math.abs',
+    'n!': 'factorial',
+    'EXP': 'e',
+    'nPr': 'permutation',
+    'nCr': 'combination',
+    // Inverse trig - must be checked BEFORE regular trig
+    'asin': 'Math.asin',
+    'acos': 'Math.acos',
+    'atan': 'Math.atan',
+  };
+
+  // Setup button handlers AFTER angle mode button is set up
+  document.querySelectorAll('button').forEach(btn => {
+    // Skip the angle mode button
+    if (btn.id === 'angle-mode') return;
+    
+    btn.addEventListener('click', () => {
+      let val = btn.innerText;
+
+      if (val === 'C') {
+        expression = '';
+        display.innerText = '0';
+        lastResult = null;
+        lastWasTrig = false;
+        // Don't reset lastAnswer so Ans button still works
+      } else if (val === '%') {
+        // Percentage: divide last number by 100
+        expression = expression + '/100';
+        display.innerText = expression;
+      } else if (val === '←') {
+        expression = expression.slice(0, -1);
+        display.innerText = expression || '0';
+      } else if (val === '=') {
+        try {
+          let evalExp = expression;
+          
+          // Check if expression contains trig functions
+          lastWasTrig = /sin|cos|tan|asin|acos|atan/.test(expression);
+
+          // Factorial helper function
+          window.factorial = function(n) {
+            if (n < 0) return NaN;
+            if (n === 0 || n === 1) return 1;
+            let result = 1;
+            for (let i = 2; i <= n; i++) {
+              result *= i;
+            }
+            return result;
+          };
+
+          // Permutation function nPr(n, r) = n!/(n-r)!
+          window.permutation = function(n, r) {
+            if (n < 0 || r < 0 || r > n) return NaN;
+            return factorial(n) / factorial(n - r);
+          };
+
+          // Combination function nCr(n, r) = n!/(r!(n-r)!)
+          window.combination = function(n, r) {
+            if (n < 0 || r < 0 || r > n) return NaN;
+            return factorial(n) / (factorial(r) * factorial(n - r));
+          };
+
+          // Replace all scientific terms - ORDER MATTERS!
+          // Replace inverse trig FIRST before regular trig
+          ['asin', 'acos', 'atan'].forEach(key => {
+            evalExp = evalExp.replaceAll(key, sciMap[key] + '(');
+          });
+          
+          // Then replace other functions
+          Object.keys(sciMap).forEach(key => {
+            if (['asin', 'acos', 'atan'].includes(key)) return; // Already done
+            
+            const func = sciMap[key];
+            if (['√', '∛', 'sin', 'cos', 'tan', 'log', 'ln', '|x|', 'n!', 'nPr', 'nCr'].includes(key)) {
+              evalExp = evalExp.replaceAll(key, func + '(');
+            } else {
+              evalExp = evalExp.replaceAll(key, func);
+            }
+          });
+
+          evalExp = evalExp.replace(/÷/g, '/').replace(/×/g, '*').replace(/−/g, '-');
+
+          // Convert degrees to radians if in DEG mode for trig functions
+          if (angleMode === 'DEG') {
+            // For regular trig functions (sin, cos, tan), convert input from degrees to radians
+            // Match the function with opening paren, then capture everything until closing paren
+            evalExp = evalExp.replace(/Math\.sin\(/g, 'Math.sin((Math.PI/180)*(');
+            evalExp = evalExp.replace(/Math\.cos\(/g, 'Math.cos((Math.PI/180)*(');
+            evalExp = evalExp.replace(/Math\.tan\(/g, 'Math.tan((Math.PI/180)*(');
+            
+            // For inverse trig (asin, acos, atan), convert output from radians to degrees
+            evalExp = evalExp.replace(/Math\.asin\(/g, '((180/Math.PI)*Math.asin(');
+            evalExp = evalExp.replace(/Math\.acos\(/g, '((180/Math.PI)*Math.acos(');
+            evalExp = evalExp.replace(/Math\.atan\(/g, '((180/Math.PI)*Math.atan(');
+          }
+
+          // ✅ Auto-close missing parentheses
+          let openParens = (evalExp.match(/\(/g) || []).length;
+          let closeParens = (evalExp.match(/\)/g) || []).length;
+          while (closeParens < openParens) {
+            evalExp += ')';
+            closeParens++;
+          }
+
+          const result = eval(evalExp);
+
+          display.innerText = result;
+          expression = result.toString();
+          lastResult = result;
+          lastAnswer = result; // Store for Ans button
+        } catch {
+          display.innerText = 'Error';
+          expression = '';
+          lastResult = null;
+          lastWasTrig = false;
+        }
+      } else {
+        // Add extra '(' after some functions that need it
+        if (['sin', 'cos', 'tan', 'log', 'ln', '√', '∛', '|x|', 'n!', '10^', 'e^', 'x⁻¹', 'nPr', 'nCr'].includes(val)) {
+          expression += val + '(';
+        } else if (val === 'EXP') {
+          // EXP adds scientific notation (e.g., 5EXP3 = 5e3 = 5000)
+          expression += 'e';
+        } else if (val === 'Ans') {
+          // Insert last answer
+          expression += lastAnswer.toString();
+        } else {
+          expression += val;
+        }
+        display.innerText = expression;
+      }
+    });
+  });
+</script>
+
+</body>
+</html>
